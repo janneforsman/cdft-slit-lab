@@ -1,0 +1,59 @@
+\documentclass[a4paper]{article}
+\begin{document}
+Using a simple coarse-grained classical Density Functional theory, cDFT, we can write the grand potential
+per unit area, $\Omega$, for a simple
+Lennard-Jones fluid confined between two planar Lennard-Jones surfaces, located at $z=0$ and $z=h$, as
+\begin{eqnarray}
+  \Omega & = & k_BT\int_0^h n(z)\ln[\frac{n(z)}{1-n(z)\sigma^3}]-n(z) dz + \nonumber  \\
+  &  & \frac{1}{2} \int_0^h n(z) \int_0^h n(z') \phi_{LJ}(|z-z'|) dz' dz+
+  \int_0^h n(z) (V_{ex}(z;h)-\mu) dz
+ \end{eqnarray}
+  where $k_BT$ is the thermal energy and the mean-field Lennard-Jones potential (integrated along $x$ and $y$) is
+\begin{equation}
+\phi_{LJ}(|z|) = \left[
+\begin{array} {ll}
+4\pi\epsilon\sigma^2[\frac{1}{5}(\frac{\sigma}{z})^{10}-\frac{1}{2}(\frac{\sigma}{z})^4] & |z| > \sigma \\
+-\frac{6\pi\beta\epsilon\sigma^2}{5}, & |z| \leq \sigma \\
+\end{array} \right.
+\end{equation}
+wher $\mu$ is the bulk chemical potential.
+The wall potential (per unit area), $V_{ex}(z;h)$ can be written as $V_{ex}(z;h) = w(z)+w(h-z)$, with
+\begin{equation}
+  w(z) = 2\pi\epsilon_[\frac{2}{45}(\frac{\sigma_w}{z})^9-\frac{1}{3}(\frac{\sigma_w}{z})^3]
+\end{equation}
+where $\sigma_w$ and $\epsilon_w$ may differ from $\sigma$ and $\epsilon$. 
+Write a  code that solves the Euler-Lagrange equation to obtain the
+equilibrium density profile ($n(z)$) via Picard iterations. Input parameters are
+the Lennard-Jones parameters $\epsilon, \epsilon_w,\sigma,\sigma_w$, the bulk density $n_b$, the
+surface separation $h$, and the temperature $T$.
+Use system parameters as described in  {\em J. Chem. Phys.} {\bf 79}, 4431 (1983), although
+you do not have to use separate ``coarse-grained'' and ``fine-grained'' densities (a local
+density $n(z)$ will suffice). Once the code works, conduct the following tasks:
+\begin{itemize}
+\item Set $T^* = kT/\epsilon = 1.25$. Establish equilibrium density distributions $n_{eq}(z)$ for a range of
+  different surface separations, $h/\sigma = 4 => 10$, with increments of 0.2 (6/0.2 = 30 separations).
+  Calculate the net free energy per unit area, $\omega$ at each separation, which in the article is denoted $\Delta F(h)/A$ as
+  $\omega = \Omega+P_bh$, where $P_b$ is the bulk pressure ($\omega$ included the bulk contribution, so
+  from its derivative $-\Delta\omega/\Delta h$ we get the net pressure acting between the walls).
+  This net pressure, denoted the ``solvation force'', $F_s$, in the article, can either
+  be evaluates as a discrete derivative ($F_s= -\Delta\omega/\Delta h$) or from the integrated
+  force per area against one of the walls, $F_s = - \partial \omega/\partial h$ (eq. (26)).
+  Perfom both these calculations (at each separation) and verify that you get basically the
+  same net pressure curves. 
+  How is the large separation value of $\omega(h)$ related to a well-known thermodynamic
+  quantity, at a single surface?
+\item Now run the same analyses as above, but at $T^* = kT/\epsilon = 1.2$. Comment on
+  any differences (especially qualitative differences).
+\item Extra task, if time permits: run the same analyses but with ``coarse-grained'' and ``fine-grained'' densities
+  i.e. with a model identical to that described in the article (the use of such ``weighted'' densities
+  will allow non-local excluded volume effects to be handled, which in turn facilitates a realistic
+  description of ``packing'', such as density oscillations).
+\item Feel free to run with completely different parameters (bulk density etc.) if you
+  wish (not mandatory
+\end{itemize}
+  Discuss results, approximations, and possible waye to improve these.
+
+\end{document}
+
+
+

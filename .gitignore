@@ -1,0 +1,12 @@
+# Rust / Trunk build output
+/target/
+/dist/
+/wda/target/
+/wda/dist/
+
+# Compiled Fortran executables
+*.run
+
+# Editor backups and autosaves
+*~
+\#*#

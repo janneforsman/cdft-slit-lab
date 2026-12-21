@@ -1,0 +1,102 @@
+#!/bin/sh
+time ../t.run > h3
+../ds.run
+time ../t.run > h3.1 
+../ds.run
+time ../t.run > h3.2 
+../ds.run
+time ../t.run > h3.3 
+../ds.run
+time ../t.run > h3.4 
+../ds.run
+time ../t.run > h3.5
+../ds.run
+time ../t.run > h3.6
+../ds.run
+time ../t.run > h3.7
+../ds.run
+time ../t.run > h3.8 
+../ds.run
+time ../t.run > h3.9 
+../ds.run
+time ../t.run > h4
+../ds.run
+time ../t.run > h4.1 
+../ds.run
+time ../t.run > h4.2 
+../ds.run
+time ../t.run > h4.3 
+../ds.run
+time ../t.run > h4.4 
+../ds.run
+time ../t.run > h4.5
+../ds.run
+time ../t.run > h4.6
+../ds.run
+time ../t.run > h4.7
+../ds.run
+time ../t.run > h4.8 
+../ds.run
+time ../t.run > h4.9 
+../ds.run
+time ../t.run > h5
+../ds.run
+time ../t.run > h5.1 
+../ds.run
+time ../t.run > h5.2 
+../ds.run
+time ../t.run > h5.3 
+../ds.run
+time ../t.run > h5.4 
+../ds.run
+time ../t.run > h5.5
+../ds.run
+time ../t.run > h5.6
+../ds.run
+time ../t.run > h5.7
+../ds.run
+time ../t.run > h5.8 
+../ds.run
+time ../t.run > h5.9 
+../ds.run
+time ../t.run > h6
+../ds.run
+time ../t.run > h6.1 
+../ds.run
+time ../t.run > h6.2 
+../ds.run
+time ../t.run > h6.3 
+../ds.run
+time ../t.run > h6.4 
+../ds.run
+time ../t.run > h6.5
+../ds.run
+time ../t.run > h6.6
+../ds.run
+time ../t.run > h6.7
+../ds.run
+time ../t.run > h6.8 
+../ds.run
+time ../t.run > h6.9 
+../ds.run
+time ../t.run > h7
+../ds.run
+time ../t.run > h7.1 
+../ds.run
+time ../t.run > h7.2 
+../ds.run
+time ../t.run > h7.3 
+../ds.run
+time ../t.run > h7.4 
+../ds.run
+time ../t.run > h7.5
+../ds.run
+time ../t.run > h7.6
+../ds.run
+time ../t.run > h7.7
+../ds.run
+time ../t.run > h7.8 
+../ds.run
+time ../t.run > h7.9 
+../ds.run
+time ../t.run > h8

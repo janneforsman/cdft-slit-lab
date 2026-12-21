@@ -1,0 +1,65 @@
+name: Deploy WDA app to GitHub Pages
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Install Rust WebAssembly target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install Trunk
+        run: cargo install trunk --locked --version 0.22.1
+
+      - name: Build WDA WebAssembly app
+        working-directory: wda
+        run: |
+          PUBLIC_URL="/${GITHUB_REPOSITORY#*/}/wda/"
+          trunk build --release --public-url "$PUBLIC_URL" --dist dist
+
+      - name: Assemble Pages site
+        run: |
+          mkdir -p "$RUNNER_TEMP/pages-site/wda"
+          cp -R wda/dist/. "$RUNNER_TEMP/pages-site/wda/"
+          cp pages-index.html "$RUNNER_TEMP/pages-site/index.html"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/pages-site
+
+  deploy:
+    if: github.ref_name == github.event.repository.default_branch
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

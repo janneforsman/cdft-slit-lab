@@ -1,0 +1,15 @@
+	reduced bulk density, bdm:
+	0.035
+	grid spacing, dz:
+	0.01
+	Picard iteration mixing parameter, dm:
+	0.7
+	kread (1=>read initial density profile from file, else n(z) = bd):
+	1
+	max number of Picard iteration loops:
+	10000
+	reduced temperature (kT/\epsilon_{22}):
+	1.2
+	closest distance to wall (closew):
+	0.7
+	

@@ -1,0 +1,30 @@
+       sigma11,sigma12 (in reduced units, sigma11 = sigma11/sigma22):
+	1.1923641703377386	1.0954478707782673
+	eps11,eps12 (in reduced units, eps11 = eps11/eps22):
+	1.632431529726119	1.2775551102204408
+	\rho_{wall}*\sigma11**3:
+	1.274
+	
+
+       sigma11,sigma12 (in reduced units, sigma11 = sigma11/sigma22):
+	1.	1.
+	eps11,eps12 (in reduced units, eps11 = eps11/eps22):
+	1.	1.
+	\rho_{wall}*\sigma11**3:
+	1.
+
+
+
+	4.d0
+	0.d0
+
+	6.d0
+        1.414212627d0
+       
+       0.48d0
+        
+        1.414212627d0
+        
+        2.828425254d0
+        
+	1.414212627d0
