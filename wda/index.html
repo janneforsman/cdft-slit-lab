@@ -9,9 +9,21 @@
     <style>
       html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #f4f1ea; }
       canvas { width: 100%; height: 100%; display: block; touch-action: manipulation; }
+      [hidden] { display: none !important; }
+      html.startup-failed, html.startup-failed body { height: auto; overflow: auto; }
+      #startup_error { max-width: 40rem; margin: 4rem auto; box-sizing: border-box; width: calc(100% - 2rem); padding: 2rem 2.5rem; border: 1px solid #ded8cc; border-radius: 1rem; background: #fffefa; color: #24333a; font: 16px/1.6 system-ui, sans-serif; }
+      #startup_error h1 { margin-top: 0; font-size: 1.4rem; }
+      #startup_error code { font-size: 0.85rem; color: #6b6b6b; }
     </style>
   </head>
   <body>
     <canvas id="the_canvas_id"></canvas>
+    <div id="startup_error" hidden>
+      <h1>This lab could not start</h1>
+      <p>The app draws its plots with <strong>WebGL</strong>, which is turned off or unavailable in this browser.</p>
+      <p><strong>In Chrome:</strong> open Settings &rarr; System, turn on &ldquo;Use graphics acceleration when available&rdquo;, and click Relaunch.<br />
+      <strong>Otherwise:</strong> try another browser (Firefox, Safari or Edge).</p>
+      <p>Technical detail: <code id="startup_error_detail"></code></p>
+    </div>
   </body>
 </html>

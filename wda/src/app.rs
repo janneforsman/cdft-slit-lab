@@ -500,165 +500,171 @@ impl ColloidApp {
             }
             return;
         }
-        ui.horizontal(|ui| {
-            ui.vertical(|ui| {
-                let series: Vec<PlotSeries> = self
-                    .curves
+        match sweep_layout(ui.available_width()) {
+            SweepLayout::SideBySide => ui.columns(2, |columns| {
+                self.draw_sweep_charts(&mut columns[0]);
+                self.draw_profile_panel(&mut columns[1]);
+            }),
+            SweepLayout::Stacked => {
+                self.draw_sweep_charts(ui);
+                ui.separator();
+                self.draw_profile_panel(ui);
+            }
+        }
+    }
+
+    fn draw_sweep_charts(&self, ui: &mut egui::Ui) {
+        let series: Vec<PlotSeries> = self
+            .curves
+            .iter()
+            .map(|curve| PlotSeries {
+                points: curve
+                    .points
                     .iter()
-                    .map(|curve| {
-                        PlotSeries {
-                            points: curve
-                                .points
-                                .iter()
-                                .map(|point| [point.separation, point.free_energy])
-                                .collect(),
-                            color: curve.color,
-                            dashed: false,
-                        }
-                    })
-                    .collect();
-                draw_chart(
-                    ui,
-                    "Free energy vs plate separation",
-                    "h / σ₂₂",
-                    "ΔF / (A kBT)",
-                    &series,
-                );
-                ui.add_space(4.0);
-                let adsorption: Vec<PlotSeries> = self
-                    .curves
+                    .map(|point| [point.separation, point.free_energy])
+                    .collect(),
+                color: curve.color,
+                dashed: false,
+            })
+            .collect();
+        draw_chart(
+            ui,
+            "Free energy vs plate separation",
+            "h / σ₂₂",
+            "ΔF / (A kBT)",
+            &series,
+        );
+        ui.add_space(4.0);
+        let adsorption: Vec<PlotSeries> = self
+            .curves
+            .iter()
+            .map(|curve| PlotSeries {
+                points: curve
+                    .points
                     .iter()
-                    .map(|curve| {
-                        PlotSeries {
-                            points: curve
-                                .points
-                                .iter()
-                                .map(|point| [point.separation, point.adsorption])
-                                .collect(),
-                            color: curve.color,
-                            dashed: false,
-                        }
-                    })
-                    .collect();
-                draw_chart(ui, "Excess adsorption", "h / σ₂₂", "Γ*", &adsorption);
-                ui.add_space(4.0);
-                let mut forces = Vec::new();
-                for (curve_index, curve) in self.curves.iter().enumerate() {
-                    let slope = curve
-                        .points
-                        .windows(2)
-                        .filter(|pair| pair[0].converged && pair[1].converged)
-                        .map(|pair| {
-                            let dh = pair[1].separation - pair[0].separation;
-                            [
-                                0.5 * (pair[1].separation + pair[0].separation),
-                                -(pair[1].free_energy - pair[0].free_energy) / dh,
-                            ]
-                        })
-                        .collect();
-                    forces.push(PlotSeries {
-                        points: slope,
-                        color: curve.color,
-                        dashed: false,
-                    });
-                    forces.push(PlotSeries {
-                        points: curve
-                            .points
-                            .iter()
-                            .filter(|point| point.converged)
-                            .map(|point| [point.separation, point.barker_force])
-                            .collect(),
-                        color: BARKER_COLORS[curve_index % BARKER_COLORS.len()],
-                        dashed: true,
-                    });
-                }
-                draw_chart(
-                    ui,
-                    "Solvation force: free-energy slope vs Barker",
-                    "h / σ₂₂",
-                    "β Fₛ / A",
-                    &forces,
-                );
-                ui.horizontal(|ui| {
-                    ui.label("Solid: −d(ΔF/A)/dh");
-                    ui.label("Dashed, contrasting colors: Barker force from the density profile");
-                });
-                ui.small("On smooth converged branches, the estimates should agree within discretization error. A gap near an abrupt branch switch can occur when the finite difference spans the transition.");
-                for curve in &self.curves {
-                    let squared_error: Vec<f64> = curve
-                        .points
-                        .windows(2)
-                        .filter(|pair| pair[0].converged && pair[1].converged)
-                        .map(|pair| {
-                            let dh = pair[1].separation - pair[0].separation;
-                            let slope = -(pair[1].free_energy - pair[0].free_energy) / dh;
-                            let barker = 0.5 * (pair[0].barker_force + pair[1].barker_force);
-                            (slope - barker).powi(2)
-                        })
-                        .collect();
-                    if !squared_error.is_empty() {
-                        let rms = (squared_error.iter().sum::<f64>() / squared_error.len() as f64).sqrt();
-                        ui.colored_label(
-                            curve.color,
-                            format!("{} — overall RMS force difference: {rms:.3e}", curve.label),
-                        );
-                    }
-                }
+                    .map(|point| [point.separation, point.adsorption])
+                    .collect(),
+                color: curve.color,
+                dashed: false,
+            })
+            .collect();
+        draw_chart(ui, "Excess adsorption", "h / σ₂₂", "Γ*", &adsorption);
+        ui.add_space(4.0);
+        let mut forces = Vec::new();
+        for (curve_index, curve) in self.curves.iter().enumerate() {
+            let slope = curve
+                .points
+                .windows(2)
+                .filter(|pair| pair[0].converged && pair[1].converged)
+                .map(|pair| {
+                    let dh = pair[1].separation - pair[0].separation;
+                    [
+                        0.5 * (pair[1].separation + pair[0].separation),
+                        -(pair[1].free_energy - pair[0].free_energy) / dh,
+                    ]
+                })
+                .collect();
+            forces.push(PlotSeries {
+                points: slope,
+                color: curve.color,
+                dashed: false,
             });
-            ui.separator();
-            ui.vertical(|ui| {
-                if let Some((z, density, coarse_density, h, bulk_density)) = self.current_profile() {
-                    draw_density(
-                        ui,
-                        &z,
-                        &density,
-                        &coarse_density,
-                        h,
-                        bulk_density,
-                        &[],
-                        None,
-                        280.0,
-                    );
-                } else {
-                    ui.heading("Density profile");
-                    ui.label("Run a sweep or initialize slow mode to view a profile.");
-                    ui.allocate_space(Vec2::new(ui.available_width(), 240.0));
-                }
-                ui.add_space(8.0);
-                ui.heading("Saved runs");
-                for index in 0..self.curves.len() {
-                    let curve_color = self.curves[index].color;
-                    let curve_label = self.curves[index].label.clone();
-                    let point_count = self.curves[index].points.len();
-                    ui.horizontal(|ui| {
-                        ui.colored_label(curve_color, "━━");
-                        ui.colored_label(BARKER_COLORS[index % BARKER_COLORS.len()], "┄┄");
-                        ui.selectable_value(&mut self.selected_curve, index, curve_label);
-                    });
-                    if self.selected_curve == index && point_count > 0 {
-                        self.selected_point = self.selected_point.min(point_count - 1);
-                        ui.add(
-                            egui::Slider::new(&mut self.selected_point, 0..=point_count - 1)
-                                .text("profile h"),
-                        );
-                        let point = &self.curves[index].points[self.selected_point];
-                        ui.small(format!(
-                            "h={:.2}; {} iterations; {}",
-                            point.separation,
-                            point.iterations,
-                            if point.converged {
-                                "converged"
-                            } else {
-                                "iteration limit"
-                            }
-                        ));
-                    }
-                }
-                if self.curves.is_empty() {
-                    ui.small("Run the reference state first to create a baseline curve.");
-                }
+            forces.push(PlotSeries {
+                points: curve
+                    .points
+                    .iter()
+                    .filter(|point| point.converged)
+                    .map(|point| [point.separation, point.barker_force])
+                    .collect(),
+                color: BARKER_COLORS[curve_index % BARKER_COLORS.len()],
+                dashed: true,
             });
+        }
+        draw_chart(
+            ui,
+            "Solvation force: free-energy slope vs Barker",
+            "h / σ₂₂",
+            "β Fₛ / A",
+            &forces,
+        );
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Solid: −d(ΔF/A)/dh");
+            ui.label("Dashed, contrasting colors: Barker force from the density profile");
         });
+        ui.small("On smooth converged branches, the estimates should agree within discretization error. A gap near an abrupt branch switch can occur when the finite difference spans the transition.");
+        for curve in &self.curves {
+            let squared_error: Vec<f64> = curve
+                .points
+                .windows(2)
+                .filter(|pair| pair[0].converged && pair[1].converged)
+                .map(|pair| {
+                    let dh = pair[1].separation - pair[0].separation;
+                    let slope = -(pair[1].free_energy - pair[0].free_energy) / dh;
+                    let barker = 0.5 * (pair[0].barker_force + pair[1].barker_force);
+                    (slope - barker).powi(2)
+                })
+                .collect();
+            if !squared_error.is_empty() {
+                let rms = (squared_error.iter().sum::<f64>() / squared_error.len() as f64).sqrt();
+                ui.colored_label(
+                    curve.color,
+                    format!("{} — overall RMS force difference: {rms:.3e}", curve.label),
+                );
+            }
+        }
+    }
+
+    fn draw_profile_panel(&mut self, ui: &mut egui::Ui) {
+        if let Some((z, density, coarse_density, h, bulk_density)) = self.current_profile() {
+            draw_density(
+                ui,
+                &z,
+                &density,
+                &coarse_density,
+                h,
+                bulk_density,
+                &[],
+                None,
+                280.0,
+            );
+        } else {
+            ui.heading("Density profile");
+            ui.label("Run a sweep or initialize slow mode to view a profile.");
+            ui.allocate_space(Vec2::new(ui.available_width(), 240.0));
+        }
+        ui.add_space(8.0);
+        ui.heading("Saved runs");
+        for index in 0..self.curves.len() {
+            let curve_color = self.curves[index].color;
+            let curve_label = self.curves[index].label.clone();
+            let point_count = self.curves[index].points.len();
+            ui.horizontal(|ui| {
+                ui.colored_label(curve_color, "━━");
+                ui.colored_label(BARKER_COLORS[index % BARKER_COLORS.len()], "┄┄");
+                ui.selectable_value(&mut self.selected_curve, index, curve_label);
+            });
+            if self.selected_curve == index && point_count > 0 {
+                self.selected_point = self.selected_point.min(point_count - 1);
+                ui.add(
+                    egui::Slider::new(&mut self.selected_point, 0..=point_count - 1)
+                        .text("profile h"),
+                );
+                let point = &self.curves[index].points[self.selected_point];
+                ui.small(format!(
+                    "h={:.2}; {} iterations; {}",
+                    point.separation,
+                    point.iterations,
+                    if point.converged {
+                        "converged"
+                    } else {
+                        "iteration limit"
+                    }
+                ));
+            }
+        }
+        if self.curves.is_empty() {
+            ui.small("Run the reference state first to create a baseline curve.");
+        }
     }
 }
 
@@ -945,6 +951,24 @@ fn draw_density(
     );
 }
 
+/// Narrowest central area (in points) that fits the charts and the density
+/// profile side by side; below it the two are stacked vertically.
+const SIDE_BY_SIDE_MIN_WIDTH: f32 = 900.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SweepLayout {
+    SideBySide,
+    Stacked,
+}
+
+fn sweep_layout(available_width: f32) -> SweepLayout {
+    if available_width >= SIDE_BY_SIDE_MIN_WIDTH {
+        SweepLayout::SideBySide
+    } else {
+        SweepLayout::Stacked
+    }
+}
+
 /// Top of the density axis: the fixed value when one is given, otherwise the
 /// largest plotted value plus 10 % headroom (never below 0.055).
 fn density_axis_max(fixed: Option<f64>, values: impl Iterator<Item = f64>) -> f64 {
@@ -1008,7 +1032,17 @@ fn minmax(values: impl Iterator<Item = f64>) -> (f64, f64) {
 
 #[cfg(test)]
 mod tests {
-    use super::density_axis_max;
+    use super::{density_axis_max, sweep_layout, SweepLayout};
+
+    #[test]
+    fn wide_sweep_page_shows_charts_and_profile_side_by_side() {
+        assert_eq!(sweep_layout(1_100.0), SweepLayout::SideBySide);
+    }
+
+    #[test]
+    fn narrow_sweep_page_stacks_charts_above_the_profile() {
+        assert_eq!(sweep_layout(700.0), SweepLayout::Stacked);
+    }
 
     #[test]
     fn fixed_density_axis_ignores_the_profile_values() {
