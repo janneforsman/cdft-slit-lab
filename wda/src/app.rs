@@ -6,6 +6,9 @@ const REFERENCE_TEMPERATURE: f64 = 1.2;
 const REFERENCE_DENSITY: f64 = 0.035;
 const SWEEP_INCREMENT: f64 = 0.1;
 const SLOW_HISTORY_LIMIT: usize = 20;
+/// Default top of the slow-mode density axis; covers the ρ* ≈ 2.33 wall peak
+/// of the reference state (T*=1.2, ρ*=0.035, h=3).
+const SLOW_DENSITY_AXIS_MAX: f64 = 2.5;
 const COLORS: [Color32; 8] = [
     Color32::from_rgb(28, 112, 128),
     Color32::from_rgb(218, 117, 59),
@@ -82,6 +85,7 @@ pub struct ColloidApp {
     slow_history: Vec<Vec<f64>>,
     slow_playing: bool,
     iterations_per_frame: usize,
+    slow_density_axis_max: f64,
     selected_curve: usize,
     selected_point: usize,
     status: String,
@@ -103,6 +107,7 @@ impl Default for ColloidApp {
             slow_history: Vec::new(),
             slow_playing: false,
             iterations_per_frame: 1,
+            slow_density_axis_max: SLOW_DENSITY_AXIS_MAX,
             selected_curve: 0,
             selected_point: 0,
             status: "Ready. Reference preset: T*=1.2, ρ*=0.035.".to_owned(),
@@ -426,6 +431,13 @@ impl ColloidApp {
             ui.add(
                 egui::Slider::new(&mut self.iterations_per_frame, 1..=20).text("steps per frame"),
             );
+            ui.add(
+                egui::DragValue::new(&mut self.slow_density_axis_max)
+                    .speed(0.05)
+                    .range(0.1..=5.0)
+                    .prefix("density axis max ρ* = "),
+            );
+            ui.small("The density axis stays fixed while the profile evolves.");
             if let Some(solver) = &self.slow_solver {
                 let report = solver.report();
                 ui.label(format!("Iteration: {}", report.iteration));
@@ -479,6 +491,7 @@ impl ColloidApp {
                     solver.input().separation,
                     solver.input().bulk_density,
                     &self.slow_history,
+                    Some(self.slow_density_axis_max),
                     ui.available_height().max(360.0),
                 );
             } else {
@@ -595,7 +608,17 @@ impl ColloidApp {
             ui.separator();
             ui.vertical(|ui| {
                 if let Some((z, density, coarse_density, h, bulk_density)) = self.current_profile() {
-                    draw_density(ui, &z, &density, &coarse_density, h, bulk_density, &[], 280.0);
+                    draw_density(
+                        ui,
+                        &z,
+                        &density,
+                        &coarse_density,
+                        h,
+                        bulk_density,
+                        &[],
+                        None,
+                        280.0,
+                    );
                 } else {
                     ui.heading("Density profile");
                     ui.label("Run a sweep or initialize slow mode to view a profile.");
@@ -818,6 +841,7 @@ fn draw_density(
     h: f64,
     bulk_density: f64,
     history: &[Vec<f64>],
+    fixed_axis_max: Option<f64>,
     height: f32,
 ) {
     ui.heading(format!("Density profile at h={h:.2}"));
@@ -837,14 +861,16 @@ fn draw_density(
     let painter = ui.painter();
     painter.rect_filled(plot, 3.0, Color32::from_rgb(252, 251, 247));
     painter.rect_stroke(plot, 3.0, Stroke::new(1.0_f32, Color32::from_gray(190)));
-    let max_rho = history
-        .iter()
-        .flat_map(|profile| profile.iter().copied())
-        .chain(rho.iter().copied())
-        .chain(coarse_rho.iter().copied())
-        .fold(0.0_f64, f64::max)
-        .max(0.05)
-        * 1.1;
+    let max_rho = density_axis_max(
+        fixed_axis_max,
+        history
+            .iter()
+            .flat_map(|profile| profile.iter().copied())
+            .chain(rho.iter().copied())
+            .chain(coarse_rho.iter().copied()),
+    );
+    // Values above a fixed axis maximum are cut off at the plot edge.
+    let curve_painter = painter.with_clip_rect(plot);
     for tick in 0..=4 {
         let fraction = tick as f32 / 4.0;
         let y = plot.bottom() - fraction * plot.height();
@@ -881,22 +907,22 @@ fn draw_density(
         let alpha = 35 + (index + 1) * 110 / previous_count.max(1);
         let color = Color32::from_rgba_unmultiplied(71, 107, 153, alpha.min(145) as u8);
         for pair in map_profile(profile).windows(2) {
-            painter.line_segment([pair[0], pair[1]], Stroke::new(1.5_f32, color));
+            curve_painter.line_segment([pair[0], pair[1]], Stroke::new(1.5_f32, color));
         }
     }
     for pair in map_profile(rho).windows(2) {
-        painter.line_segment([pair[0], pair[1]], Stroke::new(2.6_f32, COLORS[0]));
+        curve_painter.line_segment([pair[0], pair[1]], Stroke::new(2.6_f32, COLORS[0]));
     }
     for (index, pair) in map_profile(coarse_rho).windows(2).enumerate() {
         if index % 2 == 0 {
-            painter.line_segment(
+            curve_painter.line_segment(
                 [pair[0], pair[1]],
                 Stroke::new(2.2_f32, Color32::from_rgb(218, 117, 59)),
             );
         }
     }
     let bulk_y = plot.bottom() - (bulk_density / max_rho) as f32 * plot.height();
-    painter.line_segment(
+    curve_painter.line_segment(
         [
             Pos2::new(plot.left(), bulk_y),
             Pos2::new(plot.right(), bulk_y),
@@ -917,6 +943,12 @@ fn draw_density(
         FontId::proportional(10.0),
         Color32::DARK_GRAY,
     );
+}
+
+/// Top of the density axis: the fixed value when one is given, otherwise the
+/// largest plotted value plus 10 % headroom (never below 0.055).
+fn density_axis_max(fixed: Option<f64>, values: impl Iterator<Item = f64>) -> f64 {
+    fixed.unwrap_or_else(|| values.fold(0.0_f64, f64::max).max(0.05) * 1.1)
 }
 
 fn draw_density_legend_line(ui: &mut egui::Ui, color: Color32, dashed: bool) {
@@ -972,4 +1004,29 @@ fn minmax(values: impl Iterator<Item = f64>) -> (f64, f64) {
     values.fold((f64::INFINITY, f64::NEG_INFINITY), |(min, max), value| {
         (min.min(value), max.max(value))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::density_axis_max;
+
+    #[test]
+    fn fixed_density_axis_ignores_the_profile_values() {
+        let early = [0.035, 0.04, 0.05];
+        let late = [0.035, 1.8, 2.3];
+        assert_eq!(density_axis_max(Some(2.5), early.iter().copied()), 2.5);
+        assert_eq!(density_axis_max(Some(2.5), late.iter().copied()), 2.5);
+    }
+
+    #[test]
+    fn automatic_density_axis_leaves_headroom_above_the_largest_value() {
+        let values = [0.1, 2.0, 0.5];
+        assert!((density_axis_max(None, values.iter().copied()) - 2.2).abs() < 1e-12);
+    }
+
+    #[test]
+    fn automatic_density_axis_has_a_floor_for_dilute_profiles() {
+        let values = [0.001, 0.002];
+        assert!((density_axis_max(None, values.iter().copied()) - 0.055).abs() < 1e-12);
+    }
 }
